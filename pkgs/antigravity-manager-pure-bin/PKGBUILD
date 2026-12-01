@@ -1,0 +1,17 @@
+pkgname=antigravity-manager-pure-bin
+pkgver=0.0.7
+pkgrel=1
+pkgdesc="Antigravity Manager (Pure Zero-Proxy Edition) - lightweight account switcher & quota monitor"
+arch=('aarch64')
+url="https://github.com/lbjlaq/Antigravity-Manager"
+license=('custom:CC-BY-NC-SA-4.0')
+depends=('gtk3' 'webkit2gtk-4.1' 'libayatana-appindicator')
+provides=('antigravity-manager-pure')
+conflicts=('antigravity-manager-pure')
+options=('!strip' '!debug')
+source=("Antigravity.Manager_${pkgver}_arm64.deb::https://github.com/lbjlaq/Antigravity-Manager/releases/download/am-v${pkgver}/Antigravity.Manager_${pkgver}_arm64.deb")
+sha256sums=('SKIP')
+
+package() {
+    bsdtar -xf "${srcdir}/data.tar."* -C "${pkgdir}/"
+}

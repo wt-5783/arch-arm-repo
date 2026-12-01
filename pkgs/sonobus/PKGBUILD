@@ -1,0 +1,39 @@
+pkgname=sonobus
+pkgver=1.7.2
+pkgrel=1.4
+pkgdesc="An easy to use application for streaming high-quality, low-latency peer-to-peer audio (with Denial display scale patch)"
+arch=('aarch64' 'x86_64')
+url="https://sonobus.net"
+license=('GPL-3.0-or-later')
+depends=('alsa-lib' 'freetype2' 'gcc-libs' 'glibc' 'opus')
+makedepends=('cmake' 'jack' 'libx11' 'libxcursor' 'libxinerama' 'libxrandr')
+source=(
+    "${pkgname}-${pkgver}.tar.gz::https://github.com/sonosaurus/sonobus/archive/refs/tags/${pkgver}.tar.gz"
+    'denial-display-scale.patch'
+)
+sha256sums=(
+    'SKIP'
+    '2435e23ed7497f2661e14e9d7f0cedcbe0670db03e1ec610e286c24de747fcb9'
+)
+
+prepare() {
+    cd "${pkgname}-${pkgver}"
+    patch --binary -Np1 -i "${srcdir}/denial-display-scale.patch"
+}
+
+build() {
+    cd "${pkgname}-${pkgver}"
+    cmake -B build \
+        -DCMAKE_BUILD_TYPE='Release' \
+        -DCMAKE_INSTALL_PREFIX='/usr' \
+        -DCMAKE_CXX_STANDARD=17 \
+        -DCMAKE_CXX_STANDARD_REQUIRED=ON \
+        -Wno-dev
+    cmake --build build -j"$(nproc)"
+}
+
+package() {
+    cd "${pkgname}-${pkgver}/linux"
+    install -d "${pkgdir}/usr"
+    ./install.sh "${pkgdir}/usr"
+}

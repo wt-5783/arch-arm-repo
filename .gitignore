@@ -1,0 +1,8 @@
+/.repo_work/
+*.pkg.tar.*
+*.deb
+*.tar.gz
+*.tar.xz
+src/
+pkg/
+__pycache__/
