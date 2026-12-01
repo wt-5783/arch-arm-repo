@@ -13,7 +13,7 @@ WORKSPACE="${GITHUB_WORKSPACE:-$(cd "$(dirname "$0")/.." && pwd)}"
 WORK_DIR="$WORKSPACE/.repo_work"
 NEW_PKGS_DIR="$WORK_DIR/new_pkgs"
 
-mkdir -p "$WORK_DIR" "$NEW_PKGS_DIR"
+mkdir -p "$WORK_DIR" "$NEW_PKGS_DIR" "$WORK_DIR/stage"
 chown -R builder:builder "$WORKSPACE"
 
 echo "==> [1/4] 确保 GitHub Release '${RELEASE_TAG}' 存在并拉取现有数据库"
