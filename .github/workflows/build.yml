@@ -41,6 +41,8 @@ jobs:
     steps:
       - name: 初始化 Arch Linux ARM 构建环境
         run: |
+          # Docker 容器内 pacman 7+ 无法启用 Landlock/alpm 下载沙箱，需按官方做法配置 DisableSandbox
+          sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
           pacman -Syu --noconfirm git github-cli curl python zstd
           # 统一产出 .pkg.tar.zst 格式，安装解压更快
           sed -i "s/^PKGEXT=.*/PKGEXT='.pkg.tar.zst'/" /etc/makepkg.conf
@@ -70,8 +72,9 @@ jobs:
           bash scripts/build-and-publish.sh
 
       - name: 自动回写更新后的 PKGBUILD 版本号到仓库
-        if: always()
+        if: always() && hashFiles('.git/HEAD') != ''
         run: |
+          command -v git >/dev/null 2>&1 || exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if ! git diff --quiet -- pkgs/; then
