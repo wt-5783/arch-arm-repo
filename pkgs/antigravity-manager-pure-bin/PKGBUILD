@@ -1,5 +1,5 @@
 pkgname=antigravity-manager-pure-bin
-pkgver=0.0.11
+pkgver=0.0.13
 pkgrel=1
 pkgdesc="Antigravity Manager (Pure Zero-Proxy Edition) - lightweight account switcher & quota monitor"
 arch=('aarch64')
