@@ -1,5 +1,5 @@
 pkgname=officecli-bin
-pkgver=1.0.163
+pkgver=1.0.164
 pkgrel=1
 pkgdesc="The first and best Office suite designed for AI agents (prebuilt ARM64 binary)"
 arch=('aarch64')
