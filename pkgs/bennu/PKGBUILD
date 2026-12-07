@@ -1,0 +1,69 @@
+pkgname=bennu
+pkgver=0.6.1
+pkgrel=1
+pkgdesc='Bennu — Linux desktop file manager written in Rust and Iced'
+arch=('aarch64' 'x86_64')
+url='https://github.com/nsjsv/Bennu'
+license=('GPL-3.0-or-later' 'MIT' 'ISC')
+depends=(
+    'acl'
+    'alsa-lib'
+    'dav1d'
+    'fontconfig'
+    'glib2'
+    'libjpeg-turbo'
+    'libnotify'
+    'libxkbcommon'
+    'wayland'
+    'wl-clipboard'
+    'xdg-utils'
+)
+makedepends=('rust' 'pkgconf')
+optdepends=(
+    '7zip: zip, 7z and rar preview and extraction, plus zip and 7z creation'
+    'ffmpeg: audio and video preview and metadata support'
+    'ffmpegthumbnailer: video thumbnail generation'
+    'git: git status marks on files and folders'
+    'gvfs: SFTP and FTP network locations, opening folders as administrator'
+    'gvfs-afc: Apple/AFC portable device support'
+    'gvfs-dnssd: WebDAV network locations and mDNS network browsing'
+    'gvfs-gphoto2: digital camera/GPhoto support'
+    'gvfs-mtp: Android and media-player MTP support'
+    'gvfs-nfs: NFS network locations'
+    'gvfs-smb: SMB network locations and Windows share browsing'
+    'gvfs-wsdd: Windows network browsing (WS-Discovery)'
+    'libreoffice: Office document preview (provided by libreoffice-fresh or libreoffice-still)'
+    'libsecret: saved network passwords'
+    'poppler: PDF and Office document preview'
+    'udisks2: storage device discovery and management'
+)
+provides=('file-manager')
+conflicts=('file-manager' 'bennu-bin')
+# Cargo.toml [profile.release] already enables strip="symbols" and lto="fat".
+options=('!strip' '!debug' '!lto')
+source=("${pkgname}-${pkgver}.tar.gz::https://github.com/nsjsv/Bennu/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "Bennu-${pkgver}"
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "Bennu-${pkgver}"
+    export CARGO_TARGET_DIR=target
+    # 解码进程单独构建：避免与主程序合并 feature 导致主程序链接 dav1d 等解码器
+    cargo build --release --locked -p app-ui -p file-search-daemon -p portal-backend -p bennu-confine
+    cargo build --release --locked -p bennu-decoder
+}
+
+package() {
+    cd "Bennu-${pkgver}"
+    bash packaging/common/install-payload.sh \
+        "${pkgdir}" \
+        "target/release/app-ui" \
+        "target/release/bennu-searchd" \
+        "target/release/bennu-portal" \
+        "target/release/bennu-decoder" \
+        "target/release/bennu-confine"
+}
