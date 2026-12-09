@@ -1,5 +1,5 @@
 pkgname=bennu
-pkgver=0.6.1.arm64.1
+pkgver=0.6.1.arm64.2
 pkgrel=1
 _tag="arm64-v${pkgver/.arm64./-}"
 pkgdesc='Bennu — Linux desktop file manager written in Rust and Iced (ARM64 fork)'
