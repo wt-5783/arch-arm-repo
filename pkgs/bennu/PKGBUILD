@@ -1,9 +1,10 @@
 pkgname=bennu
-pkgver=0.6.1
-pkgrel=2
-pkgdesc='Bennu — Linux desktop file manager written in Rust and Iced'
+pkgver=0.6.1.arm64.1
+pkgrel=1
+_tag="arm64-v${pkgver/.arm64./-}"
+pkgdesc='Bennu — Linux desktop file manager written in Rust and Iced (ARM64 fork)'
 arch=('aarch64' 'x86_64')
-url='https://github.com/nsjsv/Bennu'
+url='https://github.com/wt-5783/Bennu'
 license=('GPL-3.0-or-later' 'MIT' 'ISC')
 depends=(
     'acl'
@@ -41,29 +42,16 @@ provides=('file-manager')
 conflicts=('file-manager' 'bennu-bin')
 # Cargo.toml [profile.release] already enables strip="symbols" and lto="fat".
 options=('!strip' '!debug' '!lto')
-source=(
-    "${pkgname}-${pkgver}.tar.gz::https://github.com/nsjsv/Bennu/archive/refs/tags/v${pkgver}.tar.gz"
-    'aarch64-seccomp-arch.patch'
-    'private-dirs-remount-flags.patch'
-    'decoder-libjpeg-link-order.patch'
-)
-sha256sums=(
-    'SKIP'
-    '3999083582d0a7d5233871ea50847c077d4e101d6bb92d214151559661b111c5'
-    '2b103bad79a79a4b0df16351f5511b9f7df6a7e8ff8d51fff8ac8b2d2ec427d0'
-    'd4ac5dca340129f91cb90e0057af208b0f86cbb48feaa9f7f6cccdfc91f4afcc'
-)
+source=("${pkgname}-${_tag}.tar.gz::https://github.com/wt-5783/Bennu/archive/refs/tags/${_tag}.tar.gz")
+sha256sums=('SKIP')
 
 prepare() {
-    cd "Bennu-${pkgver}"
-    patch -Np1 -i "${srcdir}/aarch64-seccomp-arch.patch"
-    patch -Np1 -i "${srcdir}/private-dirs-remount-flags.patch"
-    patch -Np1 -i "${srcdir}/decoder-libjpeg-link-order.patch"
+    cd "Bennu-${_tag}"
     cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 
 build() {
-    cd "Bennu-${pkgver}"
+    cd "Bennu-${_tag}"
     export CARGO_TARGET_DIR=target
     # 解码进程单独构建：避免与主程序合并 feature 导致主程序链接 dav1d 等解码器
     cargo build --release --locked -p app-ui -p file-search-daemon -p portal-backend -p bennu-confine
@@ -71,7 +59,7 @@ build() {
 }
 
 package() {
-    cd "Bennu-${pkgver}"
+    cd "Bennu-${_tag}"
     bash packaging/common/install-payload.sh \
         "${pkgdir}" \
         "target/release/app-ui" \
