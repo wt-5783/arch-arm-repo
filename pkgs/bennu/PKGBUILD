@@ -1,6 +1,6 @@
 pkgname=bennu
 pkgver=0.6.1
-pkgrel=1
+pkgrel=2
 pkgdesc='Bennu — Linux desktop file manager written in Rust and Iced'
 arch=('aarch64' 'x86_64')
 url='https://github.com/nsjsv/Bennu'
@@ -41,11 +41,24 @@ provides=('file-manager')
 conflicts=('file-manager' 'bennu-bin')
 # Cargo.toml [profile.release] already enables strip="symbols" and lto="fat".
 options=('!strip' '!debug' '!lto')
-source=("${pkgname}-${pkgver}.tar.gz::https://github.com/nsjsv/Bennu/archive/refs/tags/v${pkgver}.tar.gz")
-sha256sums=('SKIP')
+source=(
+    "${pkgname}-${pkgver}.tar.gz::https://github.com/nsjsv/Bennu/archive/refs/tags/v${pkgver}.tar.gz"
+    'aarch64-seccomp-arch.patch'
+    'private-dirs-remount-flags.patch'
+    'decoder-libjpeg-link-order.patch'
+)
+sha256sums=(
+    'SKIP'
+    '3999083582d0a7d5233871ea50847c077d4e101d6bb92d214151559661b111c5'
+    '2b103bad79a79a4b0df16351f5511b9f7df6a7e8ff8d51fff8ac8b2d2ec427d0'
+    'd4ac5dca340129f91cb90e0057af208b0f86cbb48feaa9f7f6cccdfc91f4afcc'
+)
 
 prepare() {
     cd "Bennu-${pkgver}"
+    patch -Np1 -i "${srcdir}/aarch64-seccomp-arch.patch"
+    patch -Np1 -i "${srcdir}/private-dirs-remount-flags.patch"
+    patch -Np1 -i "${srcdir}/decoder-libjpeg-link-order.patch"
     cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 

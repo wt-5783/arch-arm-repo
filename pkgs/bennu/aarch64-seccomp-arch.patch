@@ -1,0 +1,79 @@
+diff --git a/crates/bennu-confine/src/syscalls.rs b/crates/bennu-confine/src/syscalls.rs
+index d807d2e..8f31584 100644
+--- a/crates/bennu-confine/src/syscalls.rs
++++ b/crates/bennu-confine/src/syscalls.rs
+@@ -55,7 +55,12 @@ const NAMESPACE_FLAGS: u32 = (libc::CLONE_NEWNS
+ /// 往终端输入队列里塞字符（`TIOCSTI`）、读终端屏幕（`TIOCLINUX`）。
+ const TERMINAL_INJECTION: [u32; 2] = [0x5412, 0x541C];
+ 
+-const AUDIT_ARCH_X86_64: u32 = 0xC000_003E;
++#[cfg(target_arch = "x86_64")]
++const AUDIT_ARCH_CURRENT: u32 = 0xC000_003E;
++#[cfg(target_arch = "aarch64")]
++const AUDIT_ARCH_CURRENT: u32 = 0xC000_00B7;
++#[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
++compile_error!("bennu-confine seccomp filter only supports x86_64 and aarch64");
+ /// x32 调用号带这一位；`-1`（调试器跳过调用）也落在这一段。
+ const X32_SYSCALL_BIT: u32 = 0x4000_0000;
+ /// `struct seccomp_data` 里的位置：调用号、架构、参数（低 32 位在前）。
+@@ -117,7 +122,7 @@ fn program(unix_sockets: bool) -> Vec<libc::sock_filter> {
+     };
+     let mut code = vec![
+         Load(ARCH),
+-        equal(AUDIT_ARCH_X86_64, Next, Refuse),
++        equal(AUDIT_ARCH_CURRENT, Next, Refuse),
+         Load(NR),
+         Jump {
+             operation: libc::BPF_JGE,
+diff --git a/crates/bennu-confine/src/syscalls_tests.rs b/crates/bennu-confine/src/syscalls_tests.rs
+index 3383881..c67464f 100644
+--- a/crates/bennu-confine/src/syscalls_tests.rs
++++ b/crates/bennu-confine/src/syscalls_tests.rs
+@@ -38,7 +38,7 @@ fn run(program: &[libc::sock_filter], arch: u32, nr: u32, arguments: [u64; 6]) -
+ fn decide(unix_sockets: bool, nr: i64, arguments: [u64; 6]) -> u32 {
+     run(
+         &program(unix_sockets),
+-        AUDIT_ARCH_X86_64,
++        AUDIT_ARCH_CURRENT,
+         nr as u32,
+         arguments,
+     )
+@@ -131,24 +131,27 @@ fn terminal_injection_is_refused_and_other_ioctls_pass() {
+     );
+ }
+ 
+-/// 绕过拒绝表的老办法：32 位调用入口（`int 0x80`）和 x32 调用号。
++/// 绕过拒绝表的老办法：非本架构的 32 位兼容调用入口（x86_64 的 `int 0x80` / aarch64 的 compat ARM）和 x32/高位调用号。
+ #[test]
+ fn other_entry_points_are_refused() {
+     const AUDIT_ARCH_I386: u32 = 0x4000_0003;
+-    assert_eq!(
+-        run(
+-            &program(false),
+-            AUDIT_ARCH_I386,
+-            102, /* socketcall */
+-            [0; 6]
+-        ),
+-        REFUSE
+-    );
++    const AUDIT_ARCH_ARM: u32 = 0x4000_0028;
++    for foreign_arch in [AUDIT_ARCH_I386, AUDIT_ARCH_ARM] {
++        assert_eq!(
++            run(
++                &program(false),
++                foreign_arch,
++                102, /* socketcall */
++                [0; 6]
++            ),
++            REFUSE
++        );
++    }
+     let x32_socket = X32_SYSCALL_BIT | libc::SYS_socket as u32;
+     assert_eq!(
+         run(
+             &program(false),
+-            AUDIT_ARCH_X86_64,
++            AUDIT_ARCH_CURRENT,
+             x32_socket,
+             [libc::AF_INET as u64, 0, 0, 0, 0, 0]
+         ),
