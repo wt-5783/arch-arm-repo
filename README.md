@@ -10,7 +10,7 @@
 | `officecli-bin` | `Apache-2.0` | OfficeCLI 官方预编译 ARM64 二进制 |
 | `storagesifter` | `MIT` | GPU 加速磁盘占用可视化工具（AUR 缺 `aarch64`） |
 | `waynergy` | `MIT` | Wayland Synergy 客户端（AUR 缺 `aarch64`） |
-| `sonobus` | `GPL-3.0-or-later` | 低延迟 P2P 音频流客户端（含 `denial-display-scale.patch`） |
+| `sonobus` | `GPL-3.0-or-later` | 低延迟 P2P 音频流客户端（`wt-5783/sonobus` ARM64/Denial fork，含分数缩放与原生系统托盘） |
 | `bennu` | `GPL-3.0-or-later` / `MIT` / `ISC` | Rust + Iced 编写的原生 Linux 桌面文件管理器（AUR 缺 `aarch64`） |
 
 ## 接入方式（`/etc/pacman.conf`）

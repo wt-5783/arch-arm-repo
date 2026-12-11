@@ -1,28 +1,20 @@
 pkgname=sonobus
-pkgver=1.7.2
-pkgrel=1.4
-pkgdesc="An easy to use application for streaming high-quality, low-latency peer-to-peer audio (with Denial display scale patch)"
+pkgver=1.7.2.arm64.1
+pkgrel=1
+_tag="arm64-v${pkgver/.arm64./-}"
+pkgdesc="An easy to use application for streaming high-quality, low-latency peer-to-peer audio (ARM64/Denial fork with native system tray)"
 arch=('aarch64' 'x86_64')
-url="https://sonobus.net"
+url="https://github.com/wt-5783/sonobus"
 license=('GPL-3.0-or-later')
-depends=('alsa-lib' 'freetype2' 'gcc-libs' 'glibc' 'opus')
+depends=('alsa-lib' 'freetype2' 'gcc-libs' 'glibc' 'opus' 'systemd-libs')
 makedepends=('cmake' 'jack' 'libx11' 'libxcursor' 'libxinerama' 'libxrandr')
 source=(
-    "${pkgname}-${pkgver}.tar.gz::https://github.com/sonosaurus/sonobus/archive/refs/tags/${pkgver}.tar.gz"
-    'denial-display-scale.patch'
+    "${pkgname}-${_tag}.tar.gz::https://github.com/wt-5783/sonobus/archive/refs/tags/${_tag}.tar.gz"
 )
-sha256sums=(
-    'SKIP'
-    '2435e23ed7497f2661e14e9d7f0cedcbe0670db03e1ec610e286c24de747fcb9'
-)
-
-prepare() {
-    cd "${pkgname}-${pkgver}"
-    patch --binary -Np1 -i "${srcdir}/denial-display-scale.patch"
-}
+sha256sums=('SKIP')
 
 build() {
-    cd "${pkgname}-${pkgver}"
+    cd "sonobus-${_tag}"
     cmake -B build \
         -DCMAKE_BUILD_TYPE='Release' \
         -DCMAKE_INSTALL_PREFIX='/usr' \
@@ -33,7 +25,7 @@ build() {
 }
 
 package() {
-    cd "${pkgname}-${pkgver}/linux"
+    cd "sonobus-${_tag}/linux"
     install -d "${pkgdir}/usr"
     ./install.sh "${pkgdir}/usr"
 }
