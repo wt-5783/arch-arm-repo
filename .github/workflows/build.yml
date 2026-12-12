@@ -1,4 +1,4 @@
-name: Build & Publish Arch ARM Repo
+name: Build & Publish Arch Multi-Arch Repo (aarch64 + x86_64)
 
 on:
   schedule:
@@ -25,6 +25,15 @@ on:
         required: false
         default: ''
         type: string
+      target_arch:
+        description: '构建目标架构（all / aarch64 / x86_64）'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - 'all'
+          - 'aarch64'
+          - 'x86_64'
 
 permissions:
   contents: write
@@ -35,6 +44,7 @@ concurrency:
 
 jobs:
   build-aarch64:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target_arch == 'all' || inputs.target_arch == 'aarch64' }}
     runs-on: ubuntu-24.04-arm
     container:
       image: menci/archlinuxarm:base-devel
@@ -43,7 +53,7 @@ jobs:
         run: |
           # Docker 容器内 pacman 7+ 无法启用 Landlock/alpm 下载沙箱，需按官方做法配置 DisableSandbox
           sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
-          pacman -Syu --noconfirm git github-cli curl python zstd
+          pacman -Syu --noconfirm git github-cli curl python zstd sudo
           # 统一产出 .pkg.tar.zst 格式，安装解压更快
           sed -i "s/^PKGEXT=.*/PKGEXT='.pkg.tar.zst'/" /etc/makepkg.conf
           # 创建非 root 的 makepkg 构建用户
@@ -61,11 +71,13 @@ jobs:
       - name: 配置 Git 安全目录
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      - name: 检测更新、构建打包并发布到 Release
+      - name: 检测更新、构建打包并发布到 Release (aarch64)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_ARCH: aarch64
           REPO_NAME: arch-arm-repo
           RELEASE_TAG: repo
+          MIRROR_RELEASE_TAG: repo-aarch64
           FORCE_REBUILD: ${{ inputs.force_rebuild || 'false' }}
           TARGET_PKG: ${{ inputs.target_pkg || '' }}
         run: |
@@ -84,3 +96,40 @@ jobs:
           else
             echo "PKGBUILD 无版本变更，跳过回写。"
           fi
+
+  build-x86_64:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target_arch == 'all' || inputs.target_arch == 'x86_64' }}
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: 初始化 Arch Linux (x86_64) 构建环境
+        run: |
+          sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
+          pacman -Syu --noconfirm git github-cli curl python zstd sudo
+          sed -i "s/^PKGEXT=.*/PKGEXT='.pkg.tar.zst'/" /etc/makepkg.conf
+          if ! id -u builder >/dev/null 2>&1; then
+            useradd -m builder
+          fi
+          echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+          chmod 440 /etc/sudoers.d/builder
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 配置 Git 安全目录
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: 检测更新、构建打包并发布到 Release (x86_64)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_ARCH: x86_64
+          REPO_NAME: arch-arm-repo
+          RELEASE_TAG: repo-x86_64
+          MIRROR_RELEASE_TAG: ""
+          FORCE_REBUILD: ${{ inputs.force_rebuild || 'false' }}
+          TARGET_PKG: ${{ inputs.target_pkg || '' }}
+        run: |
+          bash scripts/build-and-publish.sh

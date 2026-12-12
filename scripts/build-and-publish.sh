@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# 在 ARM64 Arch Linux 容器内执行：
-#   1. 确保固定 Release (TAG=repo) 存在并下载现有 pacman 数据库
-#   2. 遍历 pkgs/* 检测上游版本，按需增量构建 .pkg.tar.zst
+# 在 Arch Linux 容器（aarch64 / x86_64）内执行：
+#   1. 确保目标架构的固定 Release (TAG=repo / repo-x86_64 / repo-aarch64) 存在并下载现有 pacman 数据库
+#   2. 遍历 pkgs/* 检测支持当前架构的包及其上游版本，按需增量构建 .pkg.tar.zst
 #   3. 更新 pacman 数据库（展开软链接为实体文件）、清理旧版本 asset 并上传 Release
+#   4. 若设置了 MIRROR_RELEASE_TAG，同步镜像到该 Release（如 repo -> repo-aarch64）
 set -euo pipefail
 
+TARGET_ARCH="${TARGET_ARCH:-$(uname -m)}"
 REPO_NAME="${REPO_NAME:-arch-arm-repo}"
-RELEASE_TAG="${RELEASE_TAG:-repo}"
+RELEASE_TAG="${RELEASE_TAG:-repo-${TARGET_ARCH}}"
+MIRROR_RELEASE_TAG="${MIRROR_RELEASE_TAG:-}"
 FORCE_REBUILD="${FORCE_REBUILD:-false}"
 TARGET_PKG="${TARGET_PKG:-}"
 WORKSPACE="${GITHUB_WORKSPACE:-$(cd "$(dirname "$0")/.." && pwd)}"
@@ -16,11 +19,17 @@ NEW_PKGS_DIR="$WORK_DIR/new_pkgs"
 mkdir -p "$WORK_DIR" "$NEW_PKGS_DIR" "$WORK_DIR/stage"
 chown -R builder:builder "$WORKSPACE"
 
-echo "==> [1/4] 确保 GitHub Release '${RELEASE_TAG}' 存在并拉取现有数据库"
+echo "==> [1/4] 确保 GitHub Release '${RELEASE_TAG}' (${TARGET_ARCH}) 存在并拉取现有数据库"
 if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-  gh release create "$RELEASE_TAG" \
-    --title "Arch Linux ARM (aarch64) Pacman Repository" \
-    --notes "Automated pacman repository built by GitHub Actions (ubuntu-24.04-arm). Do not delete this release tag."
+  create_args=(
+    "$RELEASE_TAG"
+    --title "Arch Linux (${TARGET_ARCH}) Pacman Repository"
+    --notes "Automated ${TARGET_ARCH} pacman repository built by GitHub Actions. Do not delete this release tag."
+  )
+  if [ "$RELEASE_TAG" != "repo" ]; then
+    create_args+=(--latest=false)
+  fi
+  gh release create "${create_args[@]}"
 fi
 
 gh release download "$RELEASE_TAG" -D "$WORK_DIR" -p "${REPO_NAME}.db.tar.gz" --clobber 2>/dev/null || true
@@ -53,7 +62,7 @@ with open(out_path, "w") as f:
     for k, v in sorted(versions.items()):
         f.write(f"{k} {v}\n")
 PY
-  echo "现有仓库已收录包："
+  echo "现有仓库 (${RELEASE_TAG}) 已收录包："
   cat "$EXISTING_VERS_FILE" || true
 fi
 
@@ -61,7 +70,7 @@ fi
 EXISTING_ASSETS_FILE="$WORK_DIR/existing_assets.txt"
 gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' > "$EXISTING_ASSETS_FILE" 2>/dev/null || : > "$EXISTING_ASSETS_FILE"
 
-echo "==> [2/4] 检测版本并增量构建"
+echo "==> [2/4] 检测版本并增量构建 (${TARGET_ARCH})"
 BUILT_PKGS=()
 FAILED_PKGS=()
 UPDATED_PKGBUILDS=()
@@ -76,11 +85,17 @@ for dir in "$WORKSPACE"/pkgs/*/; do
 
   echo ""
   echo "============================================================"
-  echo "处理包目录: $pkg_dir_name"
+  echo "处理包目录: $pkg_dir_name (${TARGET_ARCH})"
   echo "============================================================"
 
-  # 读取 PKGBUILD 中当前的 pkgname / pkgver / pkgrel
+  # 读取 PKGBUILD 中当前的 pkgname / pkgver / pkgrel / arch
   PKG_NAME="$(bash -c "source '${dir}PKGBUILD'; printf '%s' \"\${pkgname[0]}\"")"
+  PKG_ARCHS="$(bash -c "source '${dir}PKGBUILD'; printf '%s\n' \"\${arch[@]}\"")"
+  if ! grep -qxE "^(${TARGET_ARCH}|any)$" <<< "$PKG_ARCHS"; then
+    echo "  ⏭  不支持当前架构 ${TARGET_ARCH}，跳过。"
+    continue
+  fi
+
   CUR_VER="$(bash -c "source '${dir}PKGBUILD'; printf '%s' \"\$pkgver\"")"
   CUR_REL="$(bash -c "source '${dir}PKGBUILD'; printf '%s' \"\$pkgrel\"")"
   NEW_VER="$CUR_VER"
@@ -177,7 +192,7 @@ else
       [ -n "$old_asset" ] || continue
       [ "$old_asset" = "$new_base" ] && continue
       # 精确匹配 ^<pkgname>-<ver>-<rel>-<arch>.pkg.tar.*
-      if [[ "$old_asset" =~ ^${pkg_name_in_meta}-[^-]+-[^-]+-(aarch64|any)\.pkg\.tar\. ]]; then
+      if [[ "$old_asset" =~ ^${pkg_name_in_meta}-[^-]+-[^-]+-(${TARGET_ARCH}|any)\.pkg\.tar\. ]]; then
         echo "  -> 删除 Release 中旧包: $old_asset"
         gh release delete-asset "$RELEASE_TAG" "$old_asset" -y || true
       fi
@@ -195,8 +210,53 @@ else
   echo "  ✔ Release '${RELEASE_TAG}' 更新完成！"
 fi
 
+if [ -n "$MIRROR_RELEASE_TAG" ]; then
+  echo ""
+  echo "==> [镜像同步] 同步 '${RELEASE_TAG}' -> '${MIRROR_RELEASE_TAG}'"
+  if ! gh release view "$MIRROR_RELEASE_TAG" >/dev/null 2>&1; then
+    gh release create "$MIRROR_RELEASE_TAG" \
+      --title "Arch Linux (${TARGET_ARCH}) Pacman Repository" \
+      --notes "Arch-specific mirror of ${RELEASE_TAG} for repo-\$arch pacman configs. Do not delete this release tag." \
+      --latest=false
+  fi
+
+  MIRROR_ASSETS_FILE="$WORK_DIR/mirror_assets.txt"
+  gh release view "$MIRROR_RELEASE_TAG" --json assets --jq '.assets[].name' > "$MIRROR_ASSETS_FILE" 2>/dev/null || : > "$MIRROR_ASSETS_FILE"
+
+  if ! grep -qx "${REPO_NAME}.db.tar.gz" "$MIRROR_ASSETS_FILE"; then
+    echo "  -> 首次初始化镜像 Release '${MIRROR_RELEASE_TAG}'..."
+    mkdir -p "$WORK_DIR/mirror_sync"
+    gh release download "$RELEASE_TAG" -D "$WORK_DIR/mirror_sync" --clobber
+    gh release upload "$MIRROR_RELEASE_TAG" "$WORK_DIR/mirror_sync"/* --clobber
+    echo "  ✔ 镜像 '${MIRROR_RELEASE_TAG}' 初始化完成！"
+  elif [ ${#NEW_PKG_FILES[@]} -gt 0 ]; then
+    for new_pkg in "${NEW_PKG_FILES[@]}"; do
+      new_base="$(basename "$new_pkg")"
+      pkg_name_in_meta="$(bsdtar -xOf "$new_pkg" .PKGINFO | awk -F' = ' '$1=="pkgname"{print $2; exit}')"
+      while IFS= read -r old_asset; do
+        [ -n "$old_asset" ] || continue
+        [ "$old_asset" = "$new_base" ] && continue
+        if [[ "$old_asset" =~ ^${pkg_name_in_meta}-[^-]+-[^-]+-(${TARGET_ARCH}|any)\.pkg\.tar\. ]]; then
+          echo "  -> 删除镜像 Release 中旧包: $old_asset"
+          gh release delete-asset "$MIRROR_RELEASE_TAG" "$old_asset" -y || true
+        fi
+      done < "$MIRROR_ASSETS_FILE"
+    done
+    gh release upload "$MIRROR_RELEASE_TAG" \
+      "${NEW_PKG_FILES[@]}" \
+      "$WORK_DIR/${REPO_NAME}.db" \
+      "$WORK_DIR/${REPO_NAME}.db.tar.gz" \
+      "$WORK_DIR/${REPO_NAME}.files" \
+      "$WORK_DIR/${REPO_NAME}.files.tar.gz" \
+      --clobber
+    echo "  ✔ 镜像 '${MIRROR_RELEASE_TAG}' 增量同步完成！"
+  else
+    echo "  ✔ 镜像 '${MIRROR_RELEASE_TAG}' 已是最新，无需同步。"
+  fi
+fi
+
 echo ""
-echo "==> [4/4] 构建汇总"
+echo "==> [4/4] 构建汇总 (${TARGET_ARCH})"
 echo "  新构建并发布: ${BUILT_PKGS[*]:-无}"
 echo "  版本自动推进: ${UPDATED_PKGBUILDS[*]:-无}"
 echo "  构建失败列表: ${FAILED_PKGS[*]:-无}"

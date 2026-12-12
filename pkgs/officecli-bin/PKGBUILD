@@ -1,8 +1,8 @@
 pkgname=officecli-bin
 pkgver=1.0.164
 pkgrel=1
-pkgdesc="The first and best Office suite designed for AI agents (prebuilt ARM64 binary)"
-arch=('aarch64')
+pkgdesc="The first and best Office suite designed for AI agents (prebuilt binary)"
+arch=('aarch64' 'x86_64')
 url="https://github.com/iOfficeAI/OfficeCLI"
 license=('Apache-2.0')
 depends=('glibc' 'gcc-libs')
@@ -10,12 +10,25 @@ provides=('officecli')
 conflicts=('officecli')
 options=('!strip' '!debug' '!lto')
 source=(
-    "officecli-${pkgver}-linux-arm64::https://github.com/iOfficeAI/OfficeCLI/releases/download/v${pkgver}/officecli-linux-arm64"
     "officecli-${pkgver}-LICENSE::https://raw.githubusercontent.com/iOfficeAI/OfficeCLI/v${pkgver}/LICENSE"
 )
-sha256sums=('SKIP' 'SKIP')
+source_aarch64=(
+    "officecli-${pkgver}-linux-arm64::https://github.com/iOfficeAI/OfficeCLI/releases/download/v${pkgver}/officecli-linux-arm64"
+)
+source_x86_64=(
+    "officecli-${pkgver}-linux-x64::https://github.com/iOfficeAI/OfficeCLI/releases/download/v${pkgver}/officecli-linux-x64"
+)
+sha256sums=('SKIP')
+sha256sums_aarch64=('SKIP')
+sha256sums_x86_64=('SKIP')
 
 package() {
-    install -Dm755 "${srcdir}/officecli-${pkgver}-linux-arm64" "${pkgdir}/usr/bin/officecli"
+    local _bin
+    case "$CARCH" in
+        aarch64) _bin="officecli-${pkgver}-linux-arm64" ;;
+        x86_64)  _bin="officecli-${pkgver}-linux-x64" ;;
+        *) echo "Unsupported CARCH: $CARCH" >&2; return 1 ;;
+    esac
+    install -Dm755 "${srcdir}/${_bin}" "${pkgdir}/usr/bin/officecli"
     install -Dm644 "${srcdir}/officecli-${pkgver}-LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }
