@@ -1,6 +1,8 @@
-# arch-arm-repo（以 ARM64 为侧重的 Arch 双架构软件源：aarch64 & x86_64）
+# arch-arm-repo
 
-以 **ARM64 (`aarch64`)** 为侧重、同时提供 **`x86_64`** 预编译包的 Arch Linux 个人开源软件源（基于 GitHub Actions 原生 ARM64 Runner `ubuntu-24.04-arm` + `menci/archlinuxarm:base-devel`，以及 `ubuntu-latest` + `archlinux:base-devel` 自动检测上游更新、增量编译打包并发布到 GitHub Releases）。
+> **支持架构：`aarch64` (ARM64) / `x86_64`**
+
+基于 GitHub Actions 自动检测上游更新、增量构建并发布到 GitHub Releases 的 Arch Linux 个人开源软件源（原生 ARM64 Runner `ubuntu-24.04-arm` + `menci/archlinuxarm:base-devel`，及 `ubuntu-latest` + `archlinux:base-devel`）。
 
 ## 收录软件包（全部为可公开分发的开源软件）
 

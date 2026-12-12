@@ -23,7 +23,7 @@ echo "==> [1/4] 确保 GitHub Release '${RELEASE_TAG}' (${TARGET_ARCH}) 存在�
 if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
   create_args=(
     "$RELEASE_TAG"
-    --title "Arch Linux (${TARGET_ARCH}) Pacman Repository"
+    --title "Arch Repo (${TARGET_ARCH})"
     --notes "Automated ${TARGET_ARCH} pacman repository built by GitHub Actions. Do not delete this release tag."
   )
   if [ "$RELEASE_TAG" != "repo" ]; then
@@ -215,7 +215,7 @@ if [ -n "$MIRROR_RELEASE_TAG" ]; then
   echo "==> [镜像同步] 同步 '${RELEASE_TAG}' -> '${MIRROR_RELEASE_TAG}'"
   if ! gh release view "$MIRROR_RELEASE_TAG" >/dev/null 2>&1; then
     gh release create "$MIRROR_RELEASE_TAG" \
-      --title "Arch Linux (${TARGET_ARCH}) Pacman Repository" \
+      --title "Arch Repo (${TARGET_ARCH})" \
       --notes "Arch-specific mirror of ${RELEASE_TAG} for repo-\$arch pacman configs. Do not delete this release tag." \
       --latest=false
   fi

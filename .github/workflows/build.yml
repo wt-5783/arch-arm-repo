@@ -1,4 +1,4 @@
-name: Build & Publish Arch Multi-Arch Repo (ARM64 & x86_64)
+name: Build & Publish Repo
 
 on:
   schedule:
