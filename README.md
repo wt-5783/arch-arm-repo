@@ -1,15 +1,17 @@
-# arch-arm-repo (ARM64/x64)
+# arch-arm-repo
 
-> **支持架构：`aarch64` (ARM64) / `x86_64`**
+[![Build](https://img.shields.io/github/actions/workflow/status/wt-5783/arch-arm-repo/build.yml?branch=main&style=flat-square&label=build)](https://github.com/wt-5783/arch-arm-repo/actions/workflows/build.yml)
+[![aarch64](https://img.shields.io/badge/arch-aarch64%20(ARM64)-1793d1?style=flat-square&logo=arm&logoColor=white)](https://github.com/wt-5783/arch-arm-repo/releases/tag/repo-aarch64)
+[![x86_64](https://img.shields.io/badge/arch-x86__64-555555?style=flat-square&logo=archlinux&logoColor=white)](https://github.com/wt-5783/arch-arm-repo/releases/tag/repo-x86_64)
 
-基于 GitHub Actions 自动检测上游更新、增量构建并发布到 GitHub Releases 的 Arch Linux 个人开源软件源（原生 ARM64 Runner `ubuntu-24.04-arm` + `menci/archlinuxarm:base-devel`，及 `ubuntu-latest` + `archlinux:base-devel`）。
+以 **ARM64 (`aarch64`)** 为主力、同时提供 **`x86_64`** 预编译包的 Arch Linux 个人开源软件源（基于 GitHub Actions 原生 ARM64 Runner `ubuntu-24.04-arm` + `menci/archlinuxarm:base-devel`，以及 `ubuntu-latest` + `archlinux:base-devel` 自动检测上游更新并增量构建）。
 
 ## 收录软件包（全部为可公开分发的开源软件）
 
 | 包名 | 协议 | 说明 |
 | :--- | :--- | :--- |
-| `antigravity-manager-pure-bin` | `CC-BY-NC-SA-4.0` | Antigravity Manager 零代理轻量版（上游 `am-v*` `.deb` 重打包，支持 `aarch64` / `x86_64`） |
-| `officecli-bin` | `Apache-2.0` | OfficeCLI 官方预编译二进制（支持 `aarch64` / `x86_64`） |
+| `antigravity-manager-pure-bin` | `CC-BY-NC-SA-4.0` | Antigravity Manager 零代理轻量版（上游 `am-v*` `.deb` 重打包） |
+| `officecli-bin` | `Apache-2.0` | OfficeCLI 官方预编译二进制 |
 | `storagesifter` | `MIT` | GPU 加速磁盘占用可视化工具（AUR 缺 `aarch64`） |
 | `waynergy` | `MIT` | Wayland Synergy 客户端（AUR 缺 `aarch64`） |
 | `sonobus` | `GPL-3.0-or-later` | 低延迟 P2P 音频流客户端（`wt-5783/sonobus` 维护 fork，含分数缩放与原生系统托盘） |
@@ -18,7 +20,7 @@
 
 ## 接入方式（`/etc/pacman.conf`）
 
-在 `/etc/pacman.conf` 末尾添加（使用 `$arch` 自动匹配当前设备的 `x86_64` 或 `aarch64`）：
+在 `/etc/pacman.conf` 末尾添加（使用 `$arch` 自动匹配当前设备的 `aarch64` 或 `x86_64`）：
 
 ```ini
 [arch-arm-repo]

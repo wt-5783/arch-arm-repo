@@ -15,12 +15,7 @@ TARGET_PKG="${TARGET_PKG:-}"
 WORKSPACE="${GITHUB_WORKSPACE:-$(cd "$(dirname "$0")/.." && pwd)}"
 WORK_DIR="$WORKSPACE/.repo_work"
 NEW_PKGS_DIR="$WORK_DIR/new_pkgs"
-
-case "$TARGET_ARCH" in
-  aarch64) RELEASE_TITLE="Arch Repo (ARM64 / aarch64)" ;;
-  x86_64)  RELEASE_TITLE="Arch Repo (x64 / x86_64)" ;;
-  *)       RELEASE_TITLE="Arch Repo (${TARGET_ARCH})" ;;
-esac
+RELEASE_TITLE="Packages (${TARGET_ARCH})"
 
 mkdir -p "$WORK_DIR" "$NEW_PKGS_DIR" "$WORK_DIR/stage"
 chown -R builder:builder "$WORKSPACE"

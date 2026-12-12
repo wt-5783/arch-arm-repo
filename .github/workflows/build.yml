@@ -1,4 +1,4 @@
-name: Build & Publish Repo (ARM64/x64)
+name: Build Repository
 
 on:
   schedule:
