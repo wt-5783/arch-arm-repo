@@ -16,7 +16,6 @@
 | `waynergy` | `MIT` | Wayland Synergy 客户端（AUR 缺 `aarch64`） |
 | `sonobus` | `GPL-3.0-or-later` | 低延迟 P2P 音频流客户端（`wt-5783/sonobus` 维护 fork，含分数缩放与原生系统托盘） |
 | `bennu` | `GPL-3.0-or-later` / `MIT` / `ISC` | Rust + Iced 编写的原生 Linux 桌面文件管理器（AUR 缺 `aarch64`） |
-| `agy-switch` | `CC-BY-NC-SA-4.0` | Antigravity 本地账号切换与用量看板（`wt-5783/agy-switch` 维护 fork，原生 `ksni` 托盘） |
 
 ## 接入方式（`/etc/pacman.conf`）
 
