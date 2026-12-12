@@ -17,7 +17,8 @@ sha256sums=('SKIP')
 
 prepare() {
     cd "agy-switch-${_tag}"
-    npm ci --ignore-scripts
+    sed -i 's|https://registry.npmmirror.com/|https://registry.npmjs.org/|g' package-lock.json
+    npm ci --ignore-scripts --registry=https://registry.npmjs.org
     (cd src-tauri && cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')")
 }
 
