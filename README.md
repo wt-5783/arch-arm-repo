@@ -1,4 +1,4 @@
-# arch-arm-repo
+# arch-arm-repo (ARM64/x64)
 
 > **支持架构：`aarch64` (ARM64) / `x86_64`**
 

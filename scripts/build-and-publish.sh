@@ -16,6 +16,12 @@ WORKSPACE="${GITHUB_WORKSPACE:-$(cd "$(dirname "$0")/.." && pwd)}"
 WORK_DIR="$WORKSPACE/.repo_work"
 NEW_PKGS_DIR="$WORK_DIR/new_pkgs"
 
+case "$TARGET_ARCH" in
+  aarch64) RELEASE_TITLE="Arch Repo (ARM64 / aarch64)" ;;
+  x86_64)  RELEASE_TITLE="Arch Repo (x64 / x86_64)" ;;
+  *)       RELEASE_TITLE="Arch Repo (${TARGET_ARCH})" ;;
+esac
+
 mkdir -p "$WORK_DIR" "$NEW_PKGS_DIR" "$WORK_DIR/stage"
 chown -R builder:builder "$WORKSPACE"
 
@@ -23,7 +29,7 @@ echo "==> [1/4] 确保 GitHub Release '${RELEASE_TAG}' (${TARGET_ARCH}) 存在�
 if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
   create_args=(
     "$RELEASE_TAG"
-    --title "Arch Repo (${TARGET_ARCH})"
+    --title "$RELEASE_TITLE"
     --notes "Automated ${TARGET_ARCH} pacman repository built by GitHub Actions. Do not delete this release tag."
   )
   if [ "$RELEASE_TAG" != "repo" ]; then
@@ -215,7 +221,7 @@ if [ -n "$MIRROR_RELEASE_TAG" ]; then
   echo "==> [镜像同步] 同步 '${RELEASE_TAG}' -> '${MIRROR_RELEASE_TAG}'"
   if ! gh release view "$MIRROR_RELEASE_TAG" >/dev/null 2>&1; then
     gh release create "$MIRROR_RELEASE_TAG" \
-      --title "Arch Repo (${TARGET_ARCH})" \
+      --title "$RELEASE_TITLE" \
       --notes "Arch-specific mirror of ${RELEASE_TAG} for repo-\$arch pacman configs. Do not delete this release tag." \
       --latest=false
   fi
