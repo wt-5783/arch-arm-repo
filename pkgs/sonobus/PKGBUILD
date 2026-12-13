@@ -1,5 +1,5 @@
 pkgname=sonobus
-pkgver=1.7.2.arm64.2
+pkgver=1.7.2.arm64.3
 pkgrel=1
 _tag="arm64-v${pkgver/.arm64./-}"
 pkgdesc='Low-latency P2P audio streaming client with native Linux system tray'
