@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 检测 iOfficeAI/OfficeCLI 最新稳定版本（需含 officecli-linux-arm64 资产）
+# 检测 iOfficeAI/OfficeCLI 最新稳定版本（需同时含 officecli-linux-arm64 与 officecli-linux-x64 资产）
 set -euo pipefail
 python3 - <<'PY'
 import json, os, urllib.request
@@ -17,6 +17,6 @@ with urllib.request.urlopen(req, timeout=20) as r:
     rel = json.load(r)
 
 assets = {a.get("name") for a in rel.get("assets", [])}
-if "officecli-linux-arm64" in assets:
+if {"officecli-linux-arm64", "officecli-linux-x64"}.issubset(assets):
     print(rel["tag_name"].lstrip("v"))
 PY

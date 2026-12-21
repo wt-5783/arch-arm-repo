@@ -92,6 +92,7 @@ jobs:
           if ! git diff --quiet -- pkgs/; then
             git add pkgs/
             git commit -m "chore(pkgs): auto-bump PKGBUILD versions [skip ci]"
+            git pull --rebase origin main
             git push origin HEAD:main
           else
             echo "PKGBUILD 无版本变更，跳过回写。"
