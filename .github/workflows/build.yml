@@ -54,8 +54,13 @@ jobs:
           # Docker 容器内 pacman 7+ 无法启用 Landlock/alpm 下载沙箱，需按官方做法配置 DisableSandbox
           sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
           pacman -Syu --noconfirm git github-cli curl python zstd sudo
-          # 统一产出 .pkg.tar.zst 格式，安装解压更快
+          # 统一产出 .pkg.tar.zst 格式，并启用 zstd -19 高压缩减小下载体积
           sed -i "s/^PKGEXT=.*/PKGEXT='.pkg.tar.zst'/" /etc/makepkg.conf
+          if grep -q '^COMPRESSZST=' /etc/makepkg.conf; then
+            sed -i "s/^COMPRESSZST=.*/COMPRESSZST=(zstd -c -T0 -19 -)/" /etc/makepkg.conf
+          else
+            echo "COMPRESSZST=(zstd -c -T0 -19 -)" >> /etc/makepkg.conf
+          fi
           # 创建非 root 的 makepkg 构建用户
           if ! id -u builder >/dev/null 2>&1; then
             useradd -m builder
@@ -109,6 +114,11 @@ jobs:
           sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
           pacman -Syu --noconfirm git github-cli curl python zstd sudo
           sed -i "s/^PKGEXT=.*/PKGEXT='.pkg.tar.zst'/" /etc/makepkg.conf
+          if grep -q '^COMPRESSZST=' /etc/makepkg.conf; then
+            sed -i "s/^COMPRESSZST=.*/COMPRESSZST=(zstd -c -T0 -19 -)/" /etc/makepkg.conf
+          else
+            echo "COMPRESSZST=(zstd -c -T0 -19 -)" >> /etc/makepkg.conf
+          fi
           if ! id -u builder >/dev/null 2>&1; then
             useradd -m builder
           fi
