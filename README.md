@@ -16,6 +16,7 @@
 | `waynergy` | `MIT` | Wayland Synergy 客户端（AUR 缺 `aarch64`） |
 | `sonobus` | `GPL-3.0-or-later` | 低延迟 P2P 音频流客户端（`wt-5783/sonobus` 维护 fork，含分数缩放与原生系统托盘） |
 | `bennu` | `GPL-3.0-or-later` / `MIT` / `ISC` | Rust + Iced 编写的原生 Linux 桌面文件管理器（AUR 缺 `aarch64`） |
+| `ocs-desktop-bin` | `MIT` | OCS Desktop 浏览器/用户脚本管理器（`wt-5783/ocs-desktop` 维护 fork，含 PR #113 `linux-arm64` 内置 Chromium 适配） |
 
 ## 接入方式（`/etc/pacman.conf`）
 

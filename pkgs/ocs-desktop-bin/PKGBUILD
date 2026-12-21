@@ -1,0 +1,107 @@
+pkgname=ocs-desktop-bin
+pkgver=3.14.1.arm64.1
+pkgrel=1
+_tag_base="${pkgver/.arm64./-}"
+_tag_base="$(sed -E 's/([0-9])(rc|beta|alpha)([0-9]+)/\1-\2.\3/' <<< "$_tag_base")"
+_tag="arm64-v${_tag_base}"
+_upstream_ver="${_tag_base%-*}"
+pkgdesc='Desktop manager for browser profiles, extensions and userscripts'
+arch=('aarch64' 'x86_64')
+url='https://github.com/wt-5783/ocs-desktop'
+license=('MIT')
+depends=(
+    'alsa-lib'
+    'at-spi2-core'
+    'cairo'
+    'dbus'
+    'expat'
+    'gcc-libs'
+    'glib2'
+    'glibc'
+    'gtk3'
+    'hicolor-icon-theme'
+    'libcups'
+    'libnotify'
+    'libsecret'
+    'libx11'
+    'libxcb'
+    'libxcomposite'
+    'libxdamage'
+    'libxext'
+    'libxfixes'
+    'libxkbcommon'
+    'libxrandr'
+    'mesa'
+    'nspr'
+    'nss'
+    'pango'
+    'systemd-libs'
+    'xdg-utils'
+)
+optdepends=(
+    'noto-fonts-cjk: Chinese, Japanese and Korean text rendering'
+    'org.freedesktop.secrets: keyring for Electron safe storage and keytar'
+)
+provides=("ocs-desktop=${_upstream_ver}")
+conflicts=('ocs-desktop')
+options=('!strip' '!debug')
+source=(
+    "ocs-desktop-${_tag}-LICENSE::https://raw.githubusercontent.com/wt-5783/ocs-desktop/${_tag}/LICENSE"
+)
+source_aarch64=(
+    "ocs-${_upstream_ver}-setup-linux-arm64.deb::https://github.com/wt-5783/ocs-desktop/releases/download/${_tag}/ocs-${_upstream_ver}-setup-linux-arm64.deb"
+)
+source_x86_64=(
+    "ocs-${_upstream_ver}-setup-linux-amd64.deb::https://github.com/wt-5783/ocs-desktop/releases/download/${_tag}/ocs-${_upstream_ver}-setup-linux-amd64.deb"
+)
+sha256sums=('SKIP')
+sha256sums_aarch64=('SKIP')
+sha256sums_x86_64=('SKIP')
+
+package() {
+    local debroot="${srcdir}/deb-root"
+    rm -rf "${debroot}"
+    mkdir -p "${debroot}"
+    bsdtar -xf "${srcdir}/data.tar."* -C "${debroot}"
+
+    install -d "${pkgdir}/usr/lib/ocs-desktop"
+    cp -a --no-preserve=ownership "${debroot}/opt/OCS Desktop/." "${pkgdir}/usr/lib/ocs-desktop/"
+    # Remove Debian-specific updater/AppArmor files and SUID sandbox binary so Arch
+    # manages upgrades via pacman and runs cleanly with user namespaces.
+    rm -f "${pkgdir}/usr/lib/ocs-desktop/resources/package-type" \
+          "${pkgdir}/usr/lib/ocs-desktop/resources/apparmor-profile" \
+          "${pkgdir}/usr/lib/ocs-desktop/chrome-sandbox"
+
+    install -Dm755 /dev/stdin "${pkgdir}/usr/bin/ocs-desktop" <<'EOF'
+#!/bin/sh
+# Keep AppImage integration and self-updates inactive for the pacman installation.
+unset APPDIR APPIMAGE
+exec /usr/lib/ocs-desktop/ocs-desktop --disable-setuid-sandbox "$@"
+EOF
+
+    install -Dm644 /dev/stdin "${pkgdir}/usr/share/applications/ocs-desktop.desktop" <<'EOF'
+[Desktop Entry]
+Name=OCS Desktop
+Comment=Desktop manager for browser profiles, extensions and userscripts
+Exec=ocs-desktop %U
+Terminal=false
+Type=Application
+Icon=ocs-desktop
+StartupWMClass=OCS Desktop
+Categories=Utility;
+EOF
+
+    if [ -d "${debroot}/usr/share/icons" ]; then
+        install -d "${pkgdir}/usr/share/icons"
+        cp -a --no-preserve=ownership "${debroot}/usr/share/icons/." "${pkgdir}/usr/share/icons/"
+    fi
+
+    install -Dm644 "${srcdir}/ocs-desktop-${_tag}-LICENSE" \
+        "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    for lic in LICENSE.electron.txt LICENSES.chromium.html; do
+        if [ -f "${pkgdir}/usr/lib/ocs-desktop/${lic}" ]; then
+            install -Dm644 "${pkgdir}/usr/lib/ocs-desktop/${lic}" \
+                "${pkgdir}/usr/share/licenses/${pkgname}/${lic}"
+        fi
+    done
+}
