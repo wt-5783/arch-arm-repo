@@ -1,5 +1,5 @@
 pkgname=ocs-desktop-bin
-pkgver=3.14.1.arm64.2
+pkgver=3.14.1.arm64.3
 pkgrel=1
 _tag_base="${pkgver/.arm64./-}"
 _tag_base="$(sed -E 's/([0-9])(rc|beta|alpha)([0-9]+)/\1-\2.\3/' <<< "$_tag_base")"
