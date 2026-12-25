@@ -4,10 +4,10 @@ pkgrel=1
 _tag_base="${pkgver/.arm64./-}"
 _tag_base="$(sed -E 's/([0-9])(rc|beta|alpha)([0-9]+)/\1-\2.\3/' <<< "$_tag_base")"
 _tag="arm64-v${_tag_base}"
-pkgdesc='Native Linux desktop file manager written in Rust and Iced'
+pkgdesc='Native Linux desktop file manager written in Rust'
 arch=('aarch64' 'x86_64')
 url='https://github.com/wt-5783/Bennu'
-license=('GPL-3.0-or-later' 'MIT' 'ISC')
+license=('GPL-3.0-or-later' 'MIT' 'ISC' 'Apache-2.0')
 depends=(
     'acl'
     'alsa-lib'
@@ -16,7 +16,9 @@ depends=(
     'glib2'
     'libjpeg-turbo'
     'libnotify'
+    'libxcb'
     'libxkbcommon'
+    'libxkbcommon-x11'
     'wayland'
     'xdg-utils'
 )
@@ -55,7 +57,7 @@ build() {
     cd "Bennu-${_tag}"
     export CARGO_TARGET_DIR=target
     # 解码进程单独构建：避免与主程序合并 feature 导致主程序链接 dav1d 等解码器
-    cargo build --release --locked -p app-ui -p file-search-daemon -p portal-backend -p bennu-confine
+    cargo build --release --locked -p app-ui -p file-search-daemon -p bennu-confine
     cargo build --release --locked -p bennu-decoder
 }
 
@@ -65,7 +67,6 @@ package() {
         "${pkgdir}" \
         "target/release/app-ui" \
         "target/release/bennu-searchd" \
-        "target/release/bennu-portal" \
         "target/release/bennu-decoder" \
         "target/release/bennu-confine"
 }
