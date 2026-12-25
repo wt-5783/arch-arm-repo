@@ -1,5 +1,5 @@
 pkgname=bennu
-pkgver=0.6.2rc7.arm64.1
+pkgver=0.7.0rc2.arm64.1
 pkgrel=1
 _tag_base="${pkgver/.arm64./-}"
 _tag_base="$(sed -E 's/([0-9])(rc|beta|alpha)([0-9]+)/\1-\2.\3/' <<< "$_tag_base")"
